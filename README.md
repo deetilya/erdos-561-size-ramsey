@@ -28,7 +28,11 @@ $$\hat{R}(G_1, G_2) = \sum_{k=2}^{s+t} \max_{\substack{i+j=k \\ 1 \le i \le s,\;
 
 ## Methodology & Attribution
 
-This proof was discovered and formalized from scratch using a structured two-phase human-orchestrated AI reasoning workflow (`GPT-6.3 Astra` via multi-hop context-bounded proof discovery and Lean 4 formalization, with every mathematical step and edge case independently machine-checked by the Lean 4 kernel).
+This proof was discovered and formalized independently from scratch using a structured two-phase human-orchestrated AI reasoning workflow (`GPT-6.3 Astra` via multi-hop context-bounded proof discovery and Lean 4 formalization, with every mathematical step and edge case independently machine-checked by the Lean 4 kernel).
+
+## Prior & Independent Work
+
+Prior to this independent single-file formalization and first CI-verified LeftToSolve submission (Dec 13, 2026), Erdős Problem #561 was independently resolved in late 2026 via a written proof by Peilin Liu and a multi-module Lean 4 formalization by Robert Leshner (`rleshner/erdos-561`, Dec 4, 2026). The proof and Lean 4 formalization in this repository were derived and verified independently without consulting those works, packaging the complete argument into a single self-contained 358 KB Lean 4 file.
 
 ## Citation
 
