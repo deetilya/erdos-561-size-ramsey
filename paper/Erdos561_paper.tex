@@ -1,0 +1,479 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Size Ramsey Number of Disjoint Unions of Stars]{On the Size Ramsey Number of Disjoint Unions of Stars}
+\author{deetilya}
+\date{December 13, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Let $F_1 = \bigcup_{i=1}^s K_{1,n_i}$ and $F_2 = \bigcup_{j=1}^t K_{1,m_j}$ be vertex-disjoint unions of stars with $n_1 \ge \cdots \ge n_s \ge 1$ and $m_1 \ge \cdots \ge m_t \ge 1$. We prove that the size Ramsey number of $(F_1, F_2)$ is
+\[
+  \hat{R}(F_1, F_2) = \sum_{k=2}^{s+t} \ell_k, \qquad \ell_k = \max\{n_i + m_j - 1 : i + j = k\},
+\]
+resolving a conjecture of Burr, Erd\H{o}s, Faudree, Rousseau, and Schelp (1978) (Erd\H{o}s Problem~\#561). The proof establishes a strengthened simultaneous edge-induction on flexible star-packing budgets, using a unified Tutte matching-deficiency reduction for all maximum degrees $\Delta \ge 3$, exact rational certificates for $4 \le \Delta \le 119$, and an explicit analytic bound for $\Delta \ge 120$. The complete proof has been formally verified in Lean~4 using only the standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), with zero \texttt{sorry}s and zero warnings (PR~\#277922, LeftToSolve receipt~\#91102).
+\end{abstract}
+
+\maketitle
+
+\section*{Main Result}
+\begin{theorem}[Erd\H{o}s Problem \#561]
+Let $s, t \ge 1$ and let $n_1 \ge \cdots \ge n_s \ge 1$ and $m_1 \ge \cdots \ge m_t \ge 1$ be integers. Let $F_1 = \bigcup_{i=1}^s K_{1,n_i}$ and $F_2 = \bigcup_{j=1}^t K_{1,m_j}$ be vertex-disjoint unions of stars. Then
+\[
+  \hat{R}(F_1, F_2) = \sum_{k=2}^{s+t} \max_{\substack{1 \le i \le s,\, 1 \le j \le t \\ i + j = k}} (n_i + m_j - 1).
+\]
+\end{theorem}
+
+
+\section{From the statement to a profile on hosts}
+
+
+All graphs are finite, simple and undirected unless specified. Write \(e=e(G)\), \(D=\Delta(G)\). A star of size \(a\) has one center and \(a\) distinct leaves. It need not be induced. A packing is vertex-disjoint, including the leaves. The two sigma types in the statement encode exactly these disjoint unions. The irreflexive part of fromRel removes the apparent center loop. An injection preserving the center-leaf adjacencies is precisely the required containment. Every edge coloring is specified by its red subgraph, with blue the relative complement.
+
+Use one-based positions. For decreasing in the weak sense, positive lists \(n_1,\ldots,n_s\) and \(m_1,\ldots,m_t\), put \(K=s+t-1\) and
+\[
+ \ell_r=\max_{i+j-1=r}(n_i+m_j-1),\qquad 1\le r\le K .
+\]
+The Lean summation index is \(k=r+1\). Every diagonal is nonempty.
+
+\textbf{Upper bound.} Take one fresh disjoint star of size \(\ell_r\) for each \(r\). Starting at \(i=j=1\), the current star \(r=i+j-1\) supplies either \(n_i\) red leaves or \(m_j\) blue leaves. Record the copy and advance that position. One list finishes within \(K\) steps. Each component edge has a unique leaf, giving exactly \(\sum\ell_r\) edges. Transport the host by an equivalence to a finite ordinal. This also proves that the natural-number infimum in sizeRamsey has a nonempty defining set.
+
+\textbf{Host profile.} Say a host forces a pair if every coloring contains the red list or the blue list. For fixed \(K\), define \(L_r(G,K)\) to be the maximum of \(\ell_r\) over all forced pairs of total length \(K+1\), using zero for an empty family. Monochromatic tests bound all entries by \(D\) and each list length by the order, so maxima are finite. The profile decreases weakly, since on a later diagonal one can lower a position greater than one. We prove
+\[
+             \sum_{r=1}^K L_r(G,K)\le e(G).                    \tag{III}
+\]
+This implies the lower bound for every host in the defining set. Use the upper construction and the lower bound for each member to conclude equality of the natural sInf.
+
+For any vertex \(v\) and \(K>1\),
+\[
+              L_{r+1}(G,K)\le L_r(G-v,K-1).
+\]
+For a witness \(i+j-1=r+1\) with \(i>1\), color all edges at \(v\) red. A red packing loses at most one star, leaving enough for the red tail by monotonicity. A blue copy is untouched since every demand is positive. Thus the tail versus the original blue list is forced on \(G-v\). If \(j>1\) use the reversed argument.
+
+
+\section{Flexible budgets and the induction}
+
+
+For a size \(a\) let \(\nu_a\) denote maximum packing size, in particular \(\nu_1\) is the matching number. For positive \(a,b\) put \(d=a+b-1\). A \textbf{budget} \(h\) for this split means that for every \(p+q=h\), \(p,q\ge0\), some coloring has red \(\nu_a\le p\) and blue \(\nu_b\le q\). Call this flexibility. The least budget equals the greatest forced rank \(i+j-1\) for \(i\) red \(a\)-stars versus \(j\) blue \(b\)-stars, default zero. Indeed failure at \(p,q\) forces rank \(p+q+1\), and budgets are upward closed by discarding surplus. Forced ranks are downward closed among positive ranks.
+
+Let \(P_d\) be the maximum of these least budgets over splits of \(d\). If a forced list pair has entries \(n_i,m_j\), its first \(i,j\) demands can be lowered to uniform sizes \(n_i,m_j\), and further lowered to any positive split of threshold \(d\le n_i+m_j-1\) fitting these sizes. Hence
+\[
+  \#\{r:L_r\ge d\}\le P_d,\qquad \sum L_r\le\sum_{d\ge1}P_d .
+\]
+Here one uses a witness on the last qualifying diagonal and a fitting split, which always exists. The sums are finite, already by monochromatic tests.
+
+We use the following operations.
+
+\begin{itemize}
+  \item Flexible budgets add on vertex-disjoint parts, by distributing the red and blue totals. For \(d=1\) even an edge partition suffices, since a matching restricts to a matching on each part.
+  \item Deleting \(k\) vertices costs \(k\) at each threshold. Allocate each deleted vertex to a color and give its incident edges that color, choosing either owner at conflicts. A packed star meeting a deleted edge of its color uses one of that color's allocated vertices. All other packed stars belong to the retained graph.
+  \item A part that can be colored wholly either color for cost \(h\) can be appended to a flexible budget \(H\) when \(h\le H+1\). For the total \(H+h\) the possible red budgets contain both integer intervals \([0,H]\) and \([h,H+h]\). On \(2m+1\) vertices one can always use \(h=m\) this way, for every split. For more than one appendage, start with the flexible part.
+  \item For \(d=1\) let \(P_1^*(G)\) be the least \(h\ge0\) such that \(G\sqcup 2K_2\) has flexible budget \(h+2\). It is at most \(P_1(G)\). A disjoint flexible part of budget \(H\ge2\) can be combined with \(G\) at cost \(H+P_1^*(G)\). Split the two color totals into \(H-2\) spare units and the budget \(h+2\). The two dummy edges consume exactly two matching units in some distribution. Give that distribution plus the spare units to the flexible part. The real edges of \(G\) fit what remains.
+\end{itemize}
+
+Induct simultaneously on \(e\), for all hosts and all \(K\ge1\), proving (III) and
+\[
+\begin{array}{ll}
+{\rm (I)} &\sum P_d\le e+1,\\
+{\rm (I^*)}&P_1^*+\sum_{d\ge2}P_d\le e,\\
+{\rm (II)}&D\ge3,\ r(G)>0\ \Longrightarrow\ \sum P_d\le e.
+\end{array}
+\]
+Section 3 defines \(r\). Section 4 handles \(D\le2\) directly, including edgeless hosts. For \(D\ge3,\ r=0\), only thresholds through \(D\) matter by Section 3. Delete a maximum-degree vertex, paying at most one each on those \(D\) thresholds, including with dummy edges. This proves (I) and (I*) from their smaller cases. For (III) use \(L_1\le D\) and the shift in Section 1, or just \(L_1\le D\le e\) for \(K=1\). If \(r>0\) it suffices to prove (II), which implies all the other claims. Section 5 handles \(D=3\), Sections 6--12 handle \(D\ge4\).
+
+
+\section{Tutte deficiency and degree splitting}
+
+
+For \(S\subseteq V(G)\) let \(q(S)\) count odd-order components of \(G-S\) whose vertices all have degree \(D\) in \(G\). Put
+\[
+                   r=\max_S(q(S)-|S|)\ge0 .
+\]
+This maximum adds over connected components when the distinguished vertices are those of original degree \(D\).
+
+\textbf{Matching lemma.} The minimum number of uncovered degree-\(D\) vertices in a matching is \(r\). Each counted component needs an exit to \(S\) or incurs a miss. Conversely add a clique of size \(c>|G|+r\), joined to every original vertex of degree below \(D\), and add \(r\) universal vertices. Choose \(c\) so the total order is even. In Tutte's test a surviving universal vertex gives at most one component and parity suffices. If the clique has all been deleted, its size suffices. Otherwise, with all universal vertices deleted and \(S\) the deleted original vertices, outside the surviving clique component the odd components number at most \(q(S)\). Thus the total is at most \(|S|+r+1\), at most the deletion size plus one. Parity removes the extra one. Restrict a perfect matching to the original graph. Only universal vertices can take original degree-\(D\) vertices outside.
+
+\textbf{Factor lemma.} In a loopless \(M\)-regular multigraph with a perfect matching there exists a spanning \(k\)-regular edge subset for each \(0\le k\le M\). Here is a reduction to the simple-graph Tutte theorem, to avoid needing a separate library factor theorem. Treat parallel edges as distinct labels with two ports each. For \(k<M\) create \(M\) incidence ports and \(M-k\) local auxiliary vertices at each vertex. Join all local ports to all local auxiliaries. Also join the two ports of each original edge. A perfect matching in this simple graph corresponds to a \(k\)-factor by keeping the inter-port edges it uses. The remaining ports locally match the auxiliaries.
+
+In testing Tutte it suffices to consider deletions consisting of all ports at sites \(S\), all auxiliaries at sites \(T\), and nothing else, \(S,T\) disjoint. Indeed choose a minimum-cardinality maximizer of odd component count minus deletion size. Restoring a vertex touching at most two surviving components loses at most one odd component, contrary to minimality. If no port survives locally, restore any deleted auxiliary. If both kinds survive, a deleted auxiliary touches only the local component and a deleted port touches at most that and its opposite port's component. If only ports survive, a deleted port touches at most its opposite. This proves the normal form.
+
+For such a deletion, isolated auxiliaries at \(S\) contribute \((M-k)|S|\), isolated ports at \(T\) facing \(S\) contribute \(e(S,T)\), and edges within \(T\) give even pairs. Each remaining original component \(C\) outside \(S\cup T\) expands to a connected component of order \((2M-k)|C|+e(C,T)\). Thus the criterion is
+\[
+ \#\{C:k|C|+e(C,T)\text{ odd}\}
+       \le k|S|+(M-k)|T|-e(S,T).
+\]
+For \(k=M\) this inequality holds directly since each counted component has an odd number of edges to \(S\). It holds at \(0,1,M-1,M\) by the available factors (empty, matching, complement, full), treating \(M=1\) directly. For fixed parity the left side is constant and the right side affine, so interpolation gives every intermediate \(k\). This proves the lemma.
+
+\textbf{Application.} For a graph of maximum degree at most \(M\) with a matching covering all vertices of degree \(M\), double the graph, adding \(M-\deg v\) edges between twins. Use the covering matching in both copies and pair unmatched twins. Restrict a \(k\)-factor and its complement to one copy. The two maximum degrees are at most \(k,M-k\). For \(M=d-1,\ k=a-1\) these colors avoid both single stars. This works automatically if \(\Delta\le d-2\) since the empty matching suffices. In particular \(P_d=0\) for \(d>D+1\). For \(d=D+1\) first delete the at most \(r\) original degree-\(D\) misses of the matching lemma. The matching survives and covers every remaining vertex still of degree \(D\). Hence \(P_{D+1}\le r\). For \(D\ge2\), a zero budget for \((2,D)\) conversely gives a covering matching.
+
+
+\section{Maximum degree at most two}
+
+
+Ignore isolates. A component is a path or a cycle of order \(N\ge2\). Write
+\[
+ v=\lfloor N/2\rfloor,\quad h=1_{\text{odd cycle}},\quad
+ z=\begin{cases}\lfloor N/3\rfloor&\text{path},\\
+                  \lceil N/3\rceil&\text{cycle}.\end{cases}
+\]
+Use the same letters for totals. Here \(v\) is the matching number. The budget for threshold 2 is at most \(z\) by deleting vertices at intervals of three to leave maximum degree one, then coloring toward the size-two demand. For a cycle take vertices numbered \(0,3,6,\ldots<N\). For a path use \(3,6,\ldots\le N\) in one-based order. For threshold 3 delete one vertex per odd cycle and alternate the remaining paths and even cycles for \((2,2)\), or use one color for a size-three demand. This costs \(h\). Higher thresholds vanish.
+
+Componentwise \(v+z+h\le e\), by substituting the path and cycle lengths. For odd-order nontrivial paths equality requires \(N=3\). For an odd cycle of order at least nine even \(v+1+z+h\le e\) (check 9, 11, 13 and add six). On a path or even cycle the budget \(v\) for matchings is flexible. A consecutive run of \(2a\) edges costs \(a\) and the remaining run costs at most \(v-a\), using the whole component at endpoints. A triangle costs one flexibly. On an odd cycle \(v+1\) is flexible by the same runs, allowing one extra. On a union, \(v+1\) in total suffices, by ordering the components, filling the red budget with whole components at cost \(v\) each, and splitting at most one crossing component with that extra unit. This proves (I). For (I*) start with the two dummy edges, pay only \(v\) on each 5- or 7-cycle by the monochromatic interval argument, and use the flexible costs just described elsewhere. This proves (I*).
+
+For (III) suppose there is a forced pair, so \(L_r\ge1\) for all \(r\). Put \(p_d=\#\{r:L_r\ge d\}\), giving \(\sum L_r=K+p_2+p_3\). Here \(K\le v+1,\ p_2\le z,\ p_3\le h\). If \(h=0\) the matching budget \(v\) is flexible. Thus excess requires \(h>0,\ K=v+1,\ p_3=h,\ v+z+h=e\). A witness on diagonal \(h\) has \(i+j=h+1,\ n_i=m_j=2\) since neither demand can exceed two. Its packing budgets \(s-1,t-1\) sum to \(v\).
+
+Order the components with all three-vertex paths last. Allocate whole components to fill the red budget, giving the rest to blue. An exact boundary or an exactly splittable crossing component would contradict forcing. So the crossing component is an odd cycle with a residual red budget \(a\) strictly between zero and its matching number. If there are at least \(a\) trailing three-vertex paths, move \(a\) of them to red and give the cycle to blue, also a contradiction. Otherwise all those paths may be put on either side, adjusting the residual red budget in the cycle accordingly. Excluding the cycle, the counts of red and blue odd cycles total \(h-1<i+j\), so some color has fewer than its required \(i\) or \(j\). Put all three-vertex paths opposite this color. Give the deficient color a consecutive run of \(2b+1\) cycle edges for its adjusted residual budget \(b\). The other run uses exactly the other color's budget in matching units.
+
+The deficient color has one extra matching unit, so a full list would saturate its matching number on every part. In an even-order part with matching number half the order this permits no size-two star, because each uses one additional vertex. In an odd-order part it permits at most one. The odd-length run has even order. By equality above, the only other odd parts of this color are its too few odd cycles. Thus it cannot fit its list. The other color is already short by matching number. This contradiction proves (III).
+
+
+\section{Cubic maximum with \(r>0\)}
+
+
+Use Section 3 componentwise. Call a connected component bad if its deficiency is positive. We save at least the sum of the deficiencies on the first three thresholds. In each bad component \(J\) choose a smallest maximizing set \(S\). Here \(r\) temporarily denotes its local deficiency. Every \(z\in S\) sees at least two distinct counted components. Otherwise restoring it loses at most one and contradicts minimality. Also \(S\) is independent. If \(z\) has a neighbor there, it is cubic and its other two neighbors lie in different counted components. Restoring it merges them and \(z\) into one odd all-cubic component, again losing only one.
+
+Write \(c,d\) for the cubic and degree-two members of \(S\). Each counted component has an odd number of edges to \(S\) by parity. Let \(l\) have a single edge out, and \(k\) have at least three. Then
+\[
+ r=l+k-c-d,\qquad l+3k\le3c+2d,\qquad 3r\le2l-d.
+\]
+A single-exit piece \(B\) has \(2m+1\) vertices, \(m\ge2\), one vertex \(w\) of internal degree two, the others cubic, and \(3m+1\) edges.
+
+\textbf{Isolating enough pieces.} If a degree-two member of \(S\) joins two single-exit pieces, these pieces and that vertex exhaust \(J\). Here \(r=1\). Reserve a larger piece, delete its \(w\) and select the other piece, now isolated with a pendant leaf.
+
+Otherwise let \(a\) pieces attach to cubic members of \(S\) and \(b\) through degree-two links. Then \(l=a+b,\ b\le d,\ 3r\le2a+b\). Reserve a largest piece. For each other single-exit piece place a mark on the cubic neighbor in \(S\) (type C), or, for a link, on the cubic vertex at its far end in a nonsingle-exit counted component (type X). Weights count marks. The marked vertices induce a graph of maximum degree two, since each mark accounts for a distinct edge to an unmarked vertex. Type C is independent.
+
+On a path or even cycle of this induced graph let \(A,B'\) be the respective weights on C and X. An independent set attains at least \(\max(A,(A+B')/2)\ge(2A+B')/3\). On an odd cycle of length \(2h+1\) all weights are one. There are at most \(h-1\) vertices of type C. With \(h\) there would be precisely one consecutive pair X,X flanked by C vertices. Each X would have only its link, the other X and a C neighbor, making those two X a whole even component of \(J-S\), impossible. Thus independent weight \(h\) suffices there too. Summing gives independent weight at least \((2a+b-2)/3>r-1\). Delete those independent cubic vertices and select all pieces whose marks they bore. At least \(r\) pieces are selected. Each is isolated, either alone or with its link as a pendant leaf. A reserve stays unselected even if isolated.
+
+\textbf{Local charges.} Each selected piece, with \(\epsilon=0,1\) pendant edges, costs \(m+\epsilon,m,m\) on thresholds 1, 2, 3. This saves one against \(3m+1+\epsilon\). For threshold 1 use monochromatic colorings by vertex count, with flexibility supplied below. For 2 take a maximum cut of \(B\). Each side induces degree at most one. Delete a smaller side. If the retained \(w\) has a pendant and a same-side neighbor, delete \(w\) too if there is room within \(m\). Otherwise the retained side had size \(m+1\), and \(w\) has one neighbor on each side. Flip it, preserving maximality, and delete the side now containing \(w\), of size \(m\).
+
+For 3 properly color \(B\) with three colors by processing in decreasing distance from \(w\). Each other vertex has a later neighbor and \(w\) has degree two. Extend the class of a neighbor of \(w\) to a maximal independent set \(I\). Then \(w\notin I\), and \(3|I|\le3(2m+1-|I|)\) by counting edges out, so \(|I|\le m\). Removing \(I\) leaves a bipartite graph of maximum degree two by maximality, with \(w\) of degree at most one. The possible pendant preserves the desired property. Alternate as in Section 4.
+
+\textbf{Common remainder.} The initial independent deletions cost exactly three edges per vertex. Set aside the selected components. On the rest, including all good components, peel vertices of current degree three until the degree is at most two. Each initial deletion and each peeling costs one per threshold and gives a flexible matching unit on its removed edges. There are at least two such units, since at least one vertex was initially deleted, and the reserve in a bad component is intact or lost only \(w\). Even in the latter case a cubic vertex remains, since at most two of the \(2m\) others lost a neighbor. Apply the residual accounting of (I*) in Section 4 using these two flexible units in place of dummy edges. Specifically, add paths, even cycles, triangles and long odd cycles at their flexible costs, then the 5- and 7-cycles monochromatically.
+
+The flexible matching cost so constructed is at least one third of all edges accounted for so far, true on each peeling and each residual component. These edges include every edge of each reserve, even those removed with \(w\). For largest reserved parameter \(m_0\) the budget is therefore at least \(\lceil(3m_0+1)/3\rceil=m_0+1\). Append every selected piece for matchings by the interval argument. Thresholds 2 and 3 use ordinary vertex deletion and disjoint components. Summed over bad components the savings pay \(P_4\le r(G)\). This proves (II) for \(D=3\).
+
+
+\section{The common deletion for \(D\ge4,\ r>0\)}
+
+
+Take a \textbf{smallest} maximizing \(S\), \(s=|S|,\ q(S)=s+r\). Each counted component of order \(n\) has \(j\) edges to \(S\) and \((Dn-j)/2\) internal edges. Call it a piece if \(j<D\). There are \(b\ge1\) pieces since all exits sum to at most \(Ds\). Simplicity gives \(n\ge D+1\), since for \(1\le n\le D\) we would have \(j\ge n(D+1-n)\ge D\). Always \(n=2m+1,\ m\ge2,\ j\equiv D\bmod 2\). Reserve one largest piece by order. Write \(R\) for the union of all components of \(G-S\) other than the pieces. It has strictly fewer edges than \(G\).
+
+Pay \(Ds\) for deleting \(S\) at the first \(D\) thresholds, and \(r\) for the next threshold. The available edge count is at least
+\[
+       e(R)+\sum_{\rm pieces}(Dn/2+j/2)+D(s+r-b).               \tag{6.1}
+\]
+Indeed include the exits from pieces, and at least \(D\) from each other counted component. The following are \textbf{joint} charges. At each low threshold \(d\le D/2\), whenever a nonreserve piece is charged only \(m\) by monochromatic coloring, the reserve supplies a flexible budget at least its own \(m\), which suffices to append all smaller pieces. At high thresholds a cost at most \(m\) will already be flexible.
+
+For \(4\le D\le14\), we will obtain the following charges on thresholds \(1,\ldots,D\).
+
+\begin{itemize}
+  \item Reserve at most \(Dn/2-1+j/2\).
+  \item Every other piece at most \(Dn/2-D+j/2\), with **one extra unit allowed when \(j=0\)**.
+\end{itemize}
+
+Use (I*) on \(R\), substituting the reserve's flexible matching budget of at least two for the dummy edges. Hence \(R\) costs at most \(e(R)\). Before the allowed extra units the surplus in (6.1) is at least \((D-1)(r-1)\). If \(z\) pieces have \(j=0\), they are whole odd original regular components, so \(r\ge q(\varnothing)\ge z\). If \(r=z\), minimality forces \(S=\varnothing\), and all pieces have zero cut, including the reserve. In either case at most \(r-1\) \textbf{nonreserve} pieces have zero cut. This pays the extra units.
+
+For \(D\ge15\) use (I) on \(R\), paying \(e(R)+1\). It suffices to charge \(Dn/2-2\) on the reserve and \(Dn/2-D\) on each other piece. Substitution in (6.1) leaves at least \(\sum j/2+(D-1)(r-1)\). This version does not need dummy edges.
+
+
+\section{Basic bounds and the entire range \(D\ge15\)}
+
+
+In a piece, a forced rank \(H=p+q+1\) for split \((a,b)\) requires
+\[
+ (a+1)(p+1)+q\le n,\qquad (b+1)(q+1)+p\le n.                  \tag{7.1}
+\]
+Indeed pay for \(q\) vertices in blue, color the remainder red, and reverse. There are enough vertices by the monochrome tests. Multiplying by \(b,a\) respectively gives
+\[
+             H\le\frac{(a+b)n-ab}{ab+a+b}.                    \tag{7.2}
+\]
+For fixed \(d=a+b-1\) this decreases with \(ab\). The extreme splits have \(ab=d\), and nonextreme splits \(a,b\ge2\) have \(ab\ge2d-2\) and hence cost at most \(m=\lfloor n/2\rfloor\).
+
+Let \(Q_d\) be an upper bound on the fraction of vertices one needs to delete to leave degree at most \(d-1\), and set \(Q_0=1\). For \(2d>D\), \(1/2\) works by a maximum cut, retaining a larger side. For any \(0\le x\le1\) another valid bound is
+\[
+       1-x\Pr[\operatorname{Bin}(D,x)\le d-1].
+\]
+Sample each vertex independently at rate \(x\), retaining sampled vertices with fewer than \(d\) sampled neighbors. Pad neighborhoods to \(D\) for a lower bound on retention. Expectation proves existence. For extreme splits delete to degree \(d-1\) and color toward the size-\(d\) demand. For nonextreme splits delete to degree \(d-2\) and use Section 3. Thus a flexible charge \(U_d\) is the maximum of the following two rows, omitting the second if \(d<3\):
+\[
+\begin{split}
+ &\min(\lfloor nQ_d\rfloor,\lfloor((d+1)n-d)/(2d+1)\rfloor),\\
+ &\min(\lfloor nQ_{d-1}\rfloor,\lfloor((d+1)n-2d+2)/(3d-1)\rfloor).
+\end{split}                                                     \tag{7.3}
+\]
+In particular high thresholds \(d>D/2\) cost at most \(m\).
+
+**\(D\ge120\).** Put \(k=\lceil 2D/3\rceil+1\). Use (7.2) through \(k\). The excess over \(n/2\) summed there and divided by \(n\) is at most \(\sum_{d\le k}1/(4d+2)\le1+D/64\), by checking the first sixteen terms and bounding the rest. Above \(k\) use the deletion bound at \(d-1\) with \(x=2/3\) for all splits. For \(X\sim\operatorname{Bin}(D,2/3)\) the normalized saving is at least
+\[
+ \frac{D-k}{6}-\frac23\,\mathbb E[(X-k+1)_+]
+ \ \ge\ \frac D{18}-\frac13-\frac{\sqrt{2D}}9 .
+\]
+This uses the sum of upper tails, \(k-1\ge\mathbb E X\), and \(\mathbb E[(X-\mathbb E X)_+]=\mathbb E|X-\mathbb E X|/2\le\sqrt{\operatorname{Var}X}/2\). Since \(\sqrt{2D}/9\le D/60\) in this range, subtracting the low excess leaves at least one. Thus the sum costs at most \(Dn/2-n\), enough since \(n\ge D+1\).
+
+**\(20\le D\le119\).** The local verifier the companion exact-arithmetic verifier takes the minimum of the available \(Q\) bounds at \(x=t/100,\ t=30,\ldots,95\), including the cut when applicable. In each row of (7.3) replace the vertex bound by its linear part and discard floors. Define \(\sigma_d\) to be the maximum of the resulting row slopes \(\min(Q,A/C)\) where the row's vertex fraction was \((An-B)/C\). It checks \(g=D/2-\sum\sigma_d>0\). For \(gn\ge D\) the desired \(Dn/2-D\) follows. For every odd \(n\ge D+1\) with \(gn<D\) it checks (7.3) directly, 162 orders across this range. All comparisons use integers or fractions.
+
+**\(15\le D\le19\).** For the extreme split \((1,d)\), paying \(p\) red vertices can isolate \(\lfloor p/D\rfloor\) additional vertices from blue stars. Choose that many independent vertices and pay all their neighbors, padding outside the independent set. Greedy independence gives at least \(n/(D+1)\) vertices and \(p\le n/2-1\). The same argument using \(q\) blue vertices isolates \(\lfloor q/D\rfloor\) from red, with all other edges red. Thus
+\[
+ 2p+q+\lfloor q/D\rfloor\le n-2,\quad
+ p+(d+1)q+\lfloor p/D\rfloor\le n-d-1 .
+\]
+Writing \(x=1/D\), relax floors by one and both right sides to \(n+1\) after moving the errors. Multipliers \(d-x,1-x\) yield
+\[
+ H\le1+\lambda_d(n+1),\qquad
+ \lambda_d=(d+1-2x)/(2d+1-2x-x^2).
+\]
+For low \(d\le D/2\) charge the reserve
+\[
+ \min\{U_d,\max(m,1+\lfloor\lambda_d(n+1)\rfloor)\}.
+\]
+This is at least \(m\) since the extreme vertex row is at least \(m\) and the verifier checks \(Q_d\ge1/2\) there. For high \(d\) charge \(U_d\), and for every nonreserve piece charge \(\min(m,U_d)\) using the reserve as in Section 6. The verifier checks the reserve sum against \(Dn/2-2\), and the other sum against \(Dn/2-D\). In detail let \(l=\lfloor D/2\rfloor\),
+\[
+ g=D/2-\sum_{d\le l}\lambda_d-\sum_{d>l}\sigma_d,\qquad
+ g'=D/2-l/2-\sum_{d>l}\sigma_d .
+\]
+Both are positive and \(1/2\le\lambda_d\le1\) in the low range. Above \(gn-2l\ge2\) or \(g'n\ge D\) respectively the slope estimates suffice. Below these cutoffs check each odd order directly. The largest first order covered analytically is 581. This completes the large-degree step.
+
+
+\section{Stronger vertex bounds for \(4\le D\le14\)}
+
+
+We work in a connected piece of odd order \(n\), total degree \(Dn-j,\ 0\le j<D\). Take \(a\le b,\ a+b-1=d\le D\). Strengthen (7.1) to
+\[
+ (a+1)(p+1)+q+f_b(q)\le n,\qquad
+ (b+1)(q+1)+p+f_a(p)\le n .                                  \tag{8.1}
+\]
+The bonuses may depend on both sizes. To prove a red bonus \(f_a(p)=k\), find \(k\) vertices \(X\) and at most \(p\) paid vertices outside \(X\). Color all edges at paid vertices red and arrange that the remaining red graph has maximum degree at most \(a-1\), while no blue \(b\)-star can touch \(X\). Pad the paid vertices to \(p\) before completing the coloring. There is room since \(k\le p\le n/2-1\). Blue stars avoid both the paid vertices and \(X\). The blue bonus is symmetric.
+
+\textbf{Default bonuses.} For size \(c>1\) and own budget \(z\), use \(f_c(z)=\lfloor z/(D+1-c)\rfloor\). Choose an independent set \(X\) of that size. This is possible since \(z\le n/(c+1)-1\) and \((c+1)(D+1-c)\ge D+1\). Pay every outside vertex with at least \(c\) neighbors in \(X\). Then for each \(x\in X\) pay enough other neighbors to leave at most \(c-1\) unpaid. Charge the first payments equally to their \(X\)-neighbors. With \(u\) first payments incident to \(x\), its total charge is at most
+\[
+             u/c+\max(0,D+1-c-u)\le D+1-c .
+\]
+Give all remaining edges at \(X\) the paying color, all others the opposite color. For \(c=1\) use \(f_1(z)=\max(0,\lfloor(z-1)/(D-1)\rfloor)\). Grow an independent set by adding vertices at distance exactly two from the current set, beginning with any vertex. Connectedness permits this until the set is maximal, hence large enough. Each added vertex after the first shares a neighbor, so the neighborhood costs at most \((D-1)|X|+1\) for nonempty \(X\). Pay it all.
+
+**A matching for the split \((2,D-1)\).** Use the default \(f_2\) and
+\[
+                      f_{D-1}(q)=2\lfloor q/2\rfloor .         \tag{8.2}
+\]
+Here the paying color is blue. We need \(k=2\lfloor q/2\rfloor\) paired endpoints \(X\), with each endpoint of full degree \(D\) having a neighbor outside \(X\). A matching suffices. Extra edges between its endpoints will be colored blue.
+
+Maintain a set \(W\) of protected outside neighbors, at most one per endpoint, and let \(F=V\setminus(X\cup W)\). Call a vertex of \(F\) good if its degree is below \(D\) or it has at least two neighbors outside \(X\). Add any edge of \(F\) with two good ends as the next pair. Each new full-degree endpoint has a neighbor outside the enlarged \(X\), which we protect in \(W\). This preserves disjointness. Suppose stuck with \(t=|X|<k\). A bad vertex has at least \(D-1\) neighbors in \(X\) and at most one in \(F\). Each full-degree endpoint has one matched and one protected neighbor, and lower-degree endpoints have at least the matched neighbor. Hence \(e(X,F)\le(D-2)t\). There are at most \(t\) bad vertices, and \(e(F)\le t\) since each edge touches one. Every protected vertex sees \(X\), so \(e(W,F)\le(D-1)t\). Consequently
+\[
+  D|F|-j\le(2D-1)t,\qquad Dn\le(4D-1)t+j.
+\]
+This contradicts \(t<k\le q\le n/D-1,\ j<D,\ D\ge4\). Thus we reach \(k\).
+
+Pay all outside vertices meeting \(X\) at least \(D-1\) times, then one outside neighbor of each still-unsatisfied full-degree endpoint. An endpoint with \(u>0\) first payments costs at most \(u/(D-1)\le1\), and one with none costs at most one. Thus at most \(k\) payments suffice. Pad to \(q\), color the matching red, all other edges touching \(X\) blue, all edges at paid vertices blue, and the rest red. The unpaid blue graph has degree at most \(D-2\) both inside and outside \(X\). The red edges incident to \(X\) are isolated matching edges, so no red 2-star touches \(X\). This proves (8.2) without any charge for a link on top of an already paid endpoint.
+
+\textbf{Induced matching estimate.} Every maximal induced matching has at least
+\[
+            2\left\lceil\frac{Dn-j}{2(2D^2-2D+1)}\right\rceil
+                                                                    \tag{8.3}
+\]
+endpoints. The closed neighborhood of each matched edge is connected and has at most \(2D\) vertices. At most \(2D^2-2D+1\) edges meet it, using at least the order minus one internal edges. These edge sets cover all edges by maximality. One may prescribe an initial induced matching and extend it.
+
+**The split \((2,2)\) for \(D=4\).** In both directions use \(k=f_2(z)=\lfloor12z/25\rfloor\). By (8.3) there are at least \((4n-j)/25\ge(12z+9)/25\) endpoints since \(n\ge3(z+1)\). Take \(k\) in whole pairs with at most one singleton. Color the paired edges in the opposite color. Pay each outside vertex seeing at least two selected vertices, then enough further outside neighbors so each selected vertex has at most one unpaid external neighbor. A pair endpoint has at most three outside neighbors, a singleton at most four. With \(u\) first payments, the charge is at most \(u/2+\max(0,l-1-u)\) where \(l=3,4\) respectively, hence at most two or three. The cost is at most \(2k+1\le z\) for \(z>0\) since \(k<z/2\), and zero for \(z=0\). The remaining edges at the selected set other than the paired edges form a matching in the paying color. This proves (8.1) in all cases used.
+
+\textbf{Finite arithmetic for vertex bounds.} In the companion exact-arithmetic verifier, rates gives a slope \(x\) for \(f_a\) and \(y\) for \(f_b\), each the reciprocal of the first entry. The integer bonuses are implemented by extra. We have \(f_a(p)\ge xp-1,\ f_b(q)\ge yq-1\), including the even rounding in (8.2). Multipliers \(b-x,a-y\) in (8.1) give the affine bound
+\[
+ H\le A n+B,\qquad
+ A=\frac{a+b-x-y}{Z},\quad B=1-\frac{(b-x)a+(a-y)b}{Z},\quad
+ Z=(a+1)(b+1)-(1+x)(1+y)>0.                                \tag{8.4}
+\]
+For a proposed positive \(H\), feasible tests for \(p+q=H-1\) satisfying (8.1) and the monochrome bounds. As \(q\) increases the first left side is nonincreasing and the second nondecreasing. The only bonus with increment two occurs against \(a=2\). Thus one may search for the first admissible \(q\) for the first inequality and test the second there. Equivalently enumerate all \(q\) in the indicated finite interval. Feasibility is downward closed in rank by decreasing budgets. The function vertex starts at \(\lfloor An+B\rfloor\) and descends to the largest feasible rank, returning zero if none. Write \(V(a,b)\) for its result at this \(D,n\).
+
+
+\section{High extremes and domination}
+
+
+A set hitting the closed neighborhoods of all degree-\(D\) vertices leaves degree at most \(D-1\) after deletion. It therefore bounds the extreme split at \(d=D\). Choose a vertex greedily hitting as many unhit neighborhoods as possible. Call the gain the number newly hit. Let \(t_i\) be the number of gain-\(i\) steps. With \(M=D+1\), for \(k=1,\ldots,M\), just after all gains greater than \(k\),
+\[
+           M\sum_{i\le k}i t_i+k\sum_{i>k}t_i\le kn .         \tag{9.1}
+\]
+Indeed each still unhit neighborhood has \(M\) unselected possible hitters, and each unselected vertex hits at most \(k\) such neighborhoods. Gains never increase. Set \(s_1=1/M,\ s_{k+1}=Dk\,s_k/(D(k+1)+1)\) for \(k<M\), and \(s_{M+1}=0\). Multiply row \(k\) by \(s_k-s_{k+1}\ge0\). The coefficient of \(t_1\) is one and the difference of successive coefficients is \(M s_{i+1}-Di(s_i-s_{i+1})=0\). Hence the cost is at most \(n\sum_{k=1}^M s_k\). This is domfrac for \(D\ge5\).
+
+For \(D=4\) mark the unhit degree-four vertices white, everything else blue. Break gain ties in favor of a white pivot. Give each white weight 1000, and a blue vertex with \(i\) white neighbors weight
+\[
+                     B_i=(0,406,510,585,625)_i .
+\]
+Initially the total is at most \(1000n\). Put \(B_{-1}=0,\ B_5=B_4\). At a white pivot of gain \(k\), each of the \(k\) lost whites had at most \(k-1\) white neighbors and at least \(5-k\) old blue neighbors. The pivot finishes with no white neighbors, the other lost whites with at most \(k-2\). Old blue vertices start with at most \(k\) white neighbors. By decreasing increments each lost white-blue incidence saves at least \(B_k-B_{k-1}\). Total drop is at least
+\[
+             1000k-(k-1)B_{k-2}+k(5-k)(B_k-B_{k-1}).
+\]
+For a blue pivot (\(2\le k\le4\)), the tie rule implies each lost white had at most \(k-2\) white neighbors. Excluding the pivot it had at least \(5-k\) old blue neighbors. Count the pivot's whole drop separately, adding \(B_k-B_{k-2}\) to the preceding lower bound. The five white bounds are \(2624,2624,2638,2630,2660\). Thus \(\lfloor50n/131\rfloor\) is safe. For regular order 21 the first gain is five, and \(2660+7\cdot2624>21000\), so seven selections suffice. For regular order 11 Section 12 certifies three.
+
+
+\section{The reserve at degrees 4 through 14}
+
+
+Let \(E_d\) be an upper bound for the two extreme splits and \(T_d\) for all nonextreme splits (zero if none). Take \(E_d=V(1,d)\) and \(T_d=\max_{2\le a\le b,\ a+b=d+1}V(a,b)\), reducing \(T_d\) to at most \(m\) using (7.2), and use any further valid reductions indicated below.
+
+For each \(1\le d\le D/2\) put \(h=D+1-d\). Choose \(A\) maximizing \((d-1/2)|A|-e(A)\). Removing a vertex shows \(\Delta(A)\le d-1\), adding one shows every outside vertex has at least \(d\) neighbors in \(A\). Thus the complementary induced graph has degree at most \(D-d=h-1\). Flexible charges at the two thresholds are
+\[
+       \max(m,\min(E_d,n-|A|)),\qquad
+       \max(T_h,\min(m,|A|,E_h)).
+\]
+Here the high extreme also has the maximum-cut bound. These charges sum to at most \(n\) if \(E_d+T_h\le n\). If \(|A|>m\) both cost at most \(m\). Otherwise use the bound \(n-|A|\) against \(|A|\), and \(E_d\) against \(T_h\), with \(m+T_h\le2m\). The low charge always supplies the flexibility required in Section 6. If \(D\) is odd the middle threshold costs at most \(m\), so the total is at most \(Dn/2-1/2\), enough because \(j\ge1\). For even \(D\) the sum \(Dn/2\) suffices unless \(j=0\). In that regular case we need one strict pair.
+
+\textbf{What rescheck verifies.} For each \(D=4,\ldots,14\), each paired \(d,h\), and every nonextreme split of \(h\), add the two affine bounds (8.4) for \((1,d)\) and \((a,b)\). Their slope sum is strictly below one. Write \(g\) for the gap from one and \(B'\) for the intercept sum. When \(gn>B'\) the sum is strictly below \(n\). For each odd \(D+1\le n\le\lfloor B'/g\rfloor\), compute \(L=V(1,d)\) and check that rank \(n-L+1\) is infeasible for the high split. This proves the required non-strict inequalities for all orders.
+
+For regular even \(D\), aim first for strictness at \(d=1\). With \(L=V(1,1)\), use \(\max(m,L)\) at 1 and \(\min(m,\max(E_D,T_D))\) at \(D\). If \(L\le m\) this is already strict. For the extreme high cost use the slope from Section 9 in the same affine comparison. The verifier finds \(L+\lfloor n\,\mathrm{domfrac}(D)\rfloor\le n\), with equality possible for even \(D\) only at \((4,11),(4,21)\), both improved in Sections 9 and 12. Among high nonextremes only \((2,D-1)\) can still reach \(n-L\). In that event reg_special first checks whether a different pair is strict by
+\[
+       \max(m,V(1,d))+\min(m,U_{D+1-d})<n,\qquad d\ge2,
+\]
+where \(U\) is (7.3). This uses independent flexible charges at the two thresholds. If no such pair is strict, the remaining cases are \(D=4,6,8\).
+
+\textbf{Exhaustive budget split.} Write \(H=n-L\). For every \(0\le q\le\lfloor n/D\rfloor-1\) put \(p=H-1-q\) and \(w=n-3(p+1)-q\). Exclude negative \(p\) and those failing (8.1). With \(t\) the endpoint lower bound (8.3) for \(j=0\), the verifier checks that each surviving row satisfies one of the following three descriptions.
+ 
+1. \(q\) odd, \(3\le q<t,\ n>4D,\ w=q-1\).
+2. \(q=3,\ n=6D-3,\ w=3,\ L=4D-3,\ t\ge4,\ n>4D\).
+3. \(q=1\) and \((n,p,w)=(3D-1,D-2,1)\) or \((3D+1,D-1,0)\).
+
+The next arguments exclude each row or improve the low bound, which is just as good because non-strictness was proved already.
+
+
+\subsection{10.1. Shared neighbor in an induced matching}
+
+
+For \(n>4D\) in a connected regular graph, begin an induced matching with two edges at distance two. Indeed the exterior of the closed neighborhood of any edge has more than \(n/2\) vertices and so cannot be independent, by counting edges out of an independent set. Some exterior edge meets a vertex at distance two from the first edge, by connectedness and a shortest path to an exterior edge. The two edges have endpoints \(x,z\) sharing an outside neighbor \(y\). Extend to a maximal induced matching.
+
+In row 1 choose \(q-1\) endpoints in pairs including the pair at \(x\), and just \(z\) from the second edge. This is possible since \(q<t\). We can isolate these \(q\) vertices from red 2-stars for \(q\) blue payments. Color the paired edges red. As in (8.2) first pay all outside vertices meeting the selected set at least \(D-1\) times. If an endpoint has \(u\) such neighbors, its upper charge is \(u/(D-1)+\max(0,1-u)\), at most one. For \(z\) the upper charge is \(u/(D-1)+\max(0,2-u)\), at most two, strictly less for \(u>0\) because \(u\le D,\ D\ge4\). A strict total below \(q+1\) gives at most \(q\) actual payments by integrality. Otherwise \(z\) has no first payment, hence \(y\) is unpaid. The endpoint \(x\) cannot have all \(D-1\) external neighbors paid, so equality forces it also to have no first payment. Use \(y\) as the ordinary payment for \(x\) and one of the two for \(z\), saving a unit. Complete the coloring as in (8.2), with \(z\) having no red edges. This beats \(w=q-1\).
+
+In row 2, if two nonadjacent vertices have two common neighbors, their combined neighborhood costs at most \(2D-2\). By (8.1) the only possible matching split of rank \(L=4D-3\) has budgets \(2D-2,2D-2\) (checked directly in reg_special). Isolate those two vertices by paying their neighborhood in one color. The opposite matching would require \(2(2D-1)+2D-2+2>n\) vertices, so the low bound decreases.
+
+Otherwise take the four endpoints of the two induced edges at distance two and use three blue payments. With no first payments, use the common neighbor and one neighbor for each other endpoint. First payments are impossible for \(D\ge6\). For \(D=4\) a first payment sees at least three of the four. As in (8.2), equality in the upper cost four requires every touched endpoint to have all three external neighbors among the first payments. A first payment touches a nonadjacent pair, which would then have at least two common neighbors because each has three such neighbors and every first payment sees at least three of the four endpoints. More explicitly, there are at most four first payments by the twelve external incidences, so two three-element subsets intersect in at least two. This is excluded. Thus the integer cost is at most three and the bonus four beats \(w=3\).
+
+
+\subsection{10.2. One blue unit}
+
+
+For row 3 we must keep red 2-star packing at most \(p\) and blue \((D-1)\)-star packing at most one. Call the two orders minus and plus respectively.
+
+If \(uxy\) is a triangle, color all edges at \(u,x,y\) blue except \(xy\), with everything else red. Every blue \((D-1)\)-star meets \(u\). Indeed at \(x,y\) it must use \(u\), and outside the triple there are at most two blue neighbors other than \(u\). Red 2-stars avoid the triple, leaving at most \(p\) by vertex count.
+
+Assume triangle-free. In the minus case for \(D\ge6\) take two vertices \(u,v\) with at least four common neighbors, and in the plus case for \(D\ge4\) use at least three, when available. Choose a set \(A\) of exactly four or three such neighbors respectively. Color all edges at \(u\) blue. At each member of \(A\) leave only its edge to \(v\) red. All other edges are red. A red packing misses \(u\) and uses at most two members of \(A\), since all are leaves at one red center. This excludes at least three vertices in the minus case and two in the plus case, leaving at most \(p\) stars. For \(D\ge6\) all blue \((D-1)\)-stars meet \(u\), since an outside center has at most four blue neighbors other than \(u\), and a center in \(A\) must use \(u\). For the plus case \(D=4\), a blue star avoiding \(u\) must use all three members of \(A\) as leaves. Every blue star through \(u\) also meets \(A\) (at \(u\) only one neighbor is outside \(A\), and any other center outside \(A\) has blue neighbors only in \(\{u\}\cup A\)). Hence no two are disjoint.
+
+In a triangle-free regular graph the average codegree with a fixed vertex over its nonneighbors other than itself is \(D(D-1)/(n-D-1)\), by counting two-step walks. For \(D=6,8\) this supplies the needed pair except possibly \(D=6\) minus with all nonadjacent codegrees three. In that case outside the closed neighborhood of \(u\) every vertex has three neighbors in \(N(u)\) and three in the exterior. Adjacent exterior vertices have complementary triples in \(N(u)\) by triangle-freeness. Two distinct exterior neighbors of the same exterior vertex therefore have the same triple and that vertex as a fourth common neighbor, impossible.
+
+For \(D=4\) plus with maximum codegree at most two, the average forces a 4-cycle. Every outside vertex meets at most one cycle vertex, since the cycle is chordless and opposite vertices already have two common neighbors. Pick \(u\) outside. Color all edges at \(u\) and all edges crossing from the cycle to its exterior blue, the rest red. Only \(u\) can be a blue 3-star center. Four red 2-stars would have to tile the twelve vertices other than \(u\), including an isolated red 4-cycle, impossible. The triangle-free \(D=4\) minus case is the second certificate in Section 12.
+
+This proves the strict pair required for every regular reserve.
+
+
+\section{Nonreserve pieces for \(4\le D\le14\)}
+
+
+For each threshold cap the charge at \(m\), using the reserve on low thresholds and the flexible high bound elsewhere. First use (7.3). With \(\sigma_d\) as in Section 7 the verifier checks \(g=D/2-\sum_d\min(1/2,\sigma_d)>0\). At \(gn\ge D\) this gives the desired bound even for zero cut. For smaller odd orders it suffices to check
+\[
+             2\sum_d \text{charge}_d\le Dn-2D+
+                   \begin{cases}1&D\text{ odd},\\2&D\text{ even}.\end{cases}       \tag{11.1}
+\]
+The two extra half-units for even \(D,\ j=0\) were paid in Section 6.
+
+When the first test fails, replace the vertex rows by \(V(1,d)\) and the maximum nonextreme \(V(a,b)\) from Section 8. Replace the deletion estimates by the following integer bound \(B_d\) for deletion to degree \(d-1\), setting \(B_0=n\):
+\[
+ B_d=\min_{0\le k\le n-d}
+ \left(k+\left\lfloor (n-k)
+ \frac{\sum_{i=0}^{\min(k,D-d)}\binom Di\binom{n-1-D}{k-i}}
+      {\binom{n-1}k}\right\rfloor\right).
+\]
+Delete a uniform \(k\)-set, then every surviving vertex with at least \(d\) surviving neighbors. Conditional on survival, pad the neighborhood to \(D\) other vertices. The displayed fraction bounds the probability of losing at most \(D-d\) of these neighbors, as required by the bad event. Use \(B_d\) on extremes and \(B_{d-1}\) on nonextremes. Also take the Section 9 domination bound on the high extreme \(d=D\). Take the smaller applicable bounds within each split class and the larger across classes, then cap at \(m\). This is U in the companion exact-arithmetic verifier, with its external cap.
+
+The exact loops in rescheck find violations of (11.1) only at \((D,n)=(5,7),(5,9),(5,13),(7,9)\), each by two in the doubled inequality. For \(j\ge3\) this is already affordable. For \(j=1\) there is just one vertex \(w\) of degree \(D-1\), with all others of degree \(D\). The function cut_one checks the unaffected split bounds and the one-unit reductions below.
+
+\begin{itemize}
+  \item When \(n=D+2\) the complement has degrees two at \(w\) and one elsewhere, hence is a three-vertex path and a matching. For \(D=5\) remove the endpoints of a matching edge of the complement. Its remaining minimum degree is one, so the original graph on five vertices has degree at most three. This gives cost two at threshold 4. For \(D=7\) remove the three path vertices, leaving the complement a matching on six vertices, hence original degree four. This gives cost three at threshold 5. The nonextreme bounds are already at most these costs.
+  \item For \(D=5,\ n=9\), Section 12 gives a deletion of three vertices leaving maximum degree three. At threshold 4 the nonextreme cost is already at most three.
+  \item For \(D=5,\ n=13\), reduce threshold 5 from five to four. Domination costs at most four for the extreme split, and \(V(3,3)\le4\). At rank five for \((2,4)\), (8.1) leaves only \(p=3,q=1\). Take a neighbor \(u\) of \(w\) and color blue all edges at \(u\) or \(w\), red all others. Every blue 4-star touches \(u\), since \(w\) has degree four and any outside vertex has at most two blue neighbors. Red 2-stars avoid both vertices, so there are at most \(\lfloor11/3\rfloor=3\).
+\end{itemize}
+
+This gives the charges of Section 6 and completes the induction subject only to the small finite certificates.
+
+
+\section{Two finite graph certificates}
+
+
+The full executable checker is finite_Erdos561.py, called by the companion exact-arithmetic verifier. These are universal checks of degree patterns, without connectedness hypotheses. All indices in this section are zero-based.
+
+1. For degrees \((4,\ldots,4)\) on eleven vertices and \((4,5,\ldots,5)\) on nine vertices, some three-vertex deletion leaves degree at most three. This proves the extreme costs in Sections 9 and 11.
+2. For every triangle-free graph of the first pattern, there is a coloring with no three disjoint red 2-stars and no two disjoint blue 3-stars, as required by Section 10.2.
+
+\textbf{Exhaustiveness lemma.} Label the special degree-four vertex first in the nine-vertex problem. Start with empty adjacency masks and the required residual degrees. At depth \(i\), vertices \(0,\ldots,i-1\) have been processed. All undecided edges are among \(i,\ldots,n-1\). Let \(T\) be the larger labels with positive residual degree. Try each subset \(J\subseteq T\) of size equal to the residual degree at \(i\). It specifies the neighbors of \(i\) among the larger labels.
+
+Reject if a \(j\in T\) would have residual degree greater than \(|T|-1\) after subtracting its membership in \(J\). All possible future neighbors with positive residual degree lie in \(T\) other than itself. Also reject if \(j\in J,\ j>i+1,\ j-1\notin J\) and \(j-1,j\) have equal known adjacency masks and equal residual degrees. Indeed in each consecutive run of equal data we may permute the larger vertices to put the neighbors of \(i\) first. This fixes the processed vertices, preserves all decided edges and target degrees, and preserves both properties being tested. Thus every completion has an equivalent branch passing both tests. Insert the edges \(ij\) for \(j\in J\), decrease the corresponding later degrees, and recurse. At \(i=n\) the graph is complete. Stored degrees of processed vertices are no longer read. This inductively proves coverage up to relabeling. No assumption that different leaves are inequivalent is needed.
+
+\textbf{Leaf predicates.} Enumerate all three-subsets \(S\) until every vertex \(v\notin S\) has at most three neighbors outside \(S\). For the triangle-free check, test that endpoints of every edge have disjoint neighbor sets. List the edges in increasing lexicographic order of \((\max(i,j),\min(i,j))\). For a candidate integer mask, bit zero is the first edge, a set bit means red, and all remaining edges are blue. It suffices to try the following eleven masks, with no search over further colorings:
+    
+    2047 5119 6655 74495 83199 264703 541951 1057535 1184127 2102655 2106751
+
+For a colored adjacency list and size \(a\), form all vertex masks \(\{v\}\cup A\) for \(A\) any \(a\)-subset of the colored neighborhood of \(v\). Reject the coloring if the blue size-three family has a disjoint pair or the red size-two family has a pairwise disjoint triple. This predicate checks exactly the two packing bounds. At least one mask passes on each relevant leaf.
+
+| Order | Degrees | Generated leaves | Three-deletion failures | Triangle-free color checks | Coloring failures |
+|---|---|---:|---:|---:|---:|
+| 11 | all 4 | 20047 | 0 | 25 | 0 |
+| 9 | one 4, eight 5 | 114 | 0 | unnecessary | --- |
+
+These are small finite proofs by enumeration. The counts refer to the particular pruning above. The checker's integer masks are certificates of candidate colorings, whose validity is tested at the leaves.
+
+
+\section{Reproduction and Lean dependency order}
+
+
+Run synchronously from the scratch directory with Python assertions enabled.
+
+    python -B the companion exact-arithmetic verifier
+    python -B the companion exact-arithmetic verifier
+
+The first command includes both finite graph checks, the small-degree affine and integer comparisons, all exceptional branch conditions, the weight arithmetic and the cut-one savings. The second covers the two intermediate degree ranges and the initial reciprocal sum in the large-degree argument. Their inputs are the formulas in Sections 7--12. They use integer arithmetic and fractions. No solver, downloaded data or floating-point tolerance is involved.
+
+Suggested order of formalization:
+
+1. Implement packings as disjoint families of center-leaf injections, prove the bridge to IsContained, the edge count for sigma stars, the diagonal walk and the profile shift. Represent flexible bounds as the universal coloring predicate, deriving maxima only where used. Keep dummy matching units separate from thresholds above one.
+2. Use SimpleGraph.tutte twice. First formalize the deficiency clique construction. Then use a finite type of paired ports with a fixed-point-free involution and a site map for the regular multigraph. Prove the normal-deletion lemma on the simple auxiliary graph of Section 3 and the factor restriction lemma. This avoids requiring a multigraph library version of Tutte or an edge-coloring theorem.
+3. Prove the elementary path/cycle decomposition and run costs for degree at most two, maximum-cut and greedy independent-set facts, then the cubic component and marking lemmas. Establish the simultaneous induction with the dense-piece charge statements as local hypotheses.
+4. For the estimates use integer cross multiplication wherever possible. The sampling lemmas need only finite counting or finite weighted averages, the binomial mean and variance, and Cauchy--Schwarz. The simple-graph factor restriction supplies every zero-budget residual coloring.
+5. Reflect (8.1), (8.4), (7.3), the slope cutoffs, and the finite graph recursion as decidable finite predicates. Prove soundness of the recursive symmetry reduction before evaluating it. Split evaluations by degree or by an initial graph prefix if needed. The checks in Python specify the finite arithmetic to be reproved in Lean. They are not imported axioms.
+6. Assemble (II), deduce (I), (I*) and (III), and finish the natural sInf equality on finite ordinal hosts. No Lean files were changed in Phase 1.
+
+
+
+
+\section{Formal Verification in Lean 4 and Refinements}
+
+
+The complete proof of Theorem 1 has been formally verified in Lean 4 (\texttt{proofs/Erdos561.erdos\_561.lean}, 358,510 bytes, 0 \texttt{sorry}s, 0 warnings) using only the three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), and accepted by the LeftToSolve continuous integration checker (\texttt{lefttosolve2/open-math-agents\#277922}, receipt \texttt{seq=91102}). During formalization, several arguments in Sections 5--12 were streamlined or strengthened so that the machine-checked proof is strictly cleaner and free of any connectedness assumptions or order-11 graph enumerations:
+
+\begin{itemize}
+  \item \textbf{Cubic pendant at threshold 2 (Section 5).} Rather than flipping the attachment vertex \(w\) in a maximum cut (which can leave \(w\) on a side of size \(m+1\)), the Lean proof peels \(z = \lfloor M/2 \rfloor\) internal cubic vertices from a reserve \(L\) using \(|L| + 2z \le e(G[L]) + 1\), retaining an explicit flexible budget \(t \ge z\) at threshold 2 (\texttt{Fund}). For a pendant piece with parameter \(m \le M\) and red allowance \(i < m\), setting \(y = \max(0, i-t)\) gives \(2y \le m\) and applies \texttt{vertex\_test} after swapping colors; for \(i \ge m\), coloring the pendant blue and the core red suffices.
+  \item \textbf{Uniform covering without connectedness (Section 8).} The isolation bound for \((1, d)\) is proved without assuming connectedness via \texttt{grow\_cover}, showing that every failure satisfies \((k-1)((a+1)(p+1)+q)+q \le (k-1)(n+1)\). Likewise, \texttt{matching\_gain} handles both \texttt{(2, k-1)} and \texttt{(2, 2)} via iterative protected-matching growth (\texttt{Shield.paint}).
+  \item \textbf{Enumeration-free order-11 and regular strictness proofs (Sections 9--12).} For \(D = 4, n = 11\), \texttt{Uniform.eleven} proves domination by 3 closed balls via a direct incidence-counting contradiction (10 incidences forced into 9 slots) with no graph enumeration. For \(q = 1\), \texttt{one\_blue} (\texttt{red\_block} + \texttt{useful\_square}) handles both \(3D \pm 1\) signs uniformly without enumeration; for \(q = 3\), \texttt{three\_blue} uses the three-vertex set \(X = \{z, x, u\}\) with red edge \(xu\) and shared neighbor \(y\), working even on disconnected regular graphs. Only the single degree-5, order-9 coupon exception (\texttt{Small.nine}) and the finite integer slope tables (\texttt{Rates.certified}, \texttt{Small.witness}) use kernel-checked \texttt{decide +kernel} certificates.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{BEFRS78}
+S.~A. Burr, P.~Erd\H{o}s, R.~J. Faudree, C.~C. Rousseau, and R.~H. Schelp,
+\emph{Ramsey-minimal graphs for multiple copies},
+Nederl. Akad. Wetensch. Indag. Math. \textbf{40} (1978), 187--195.
+
+\bibitem{Tutte47}
+W.~T. Tutte,
+\emph{The factorization of linear graphs},
+J. London Math. Soc. \textbf{22} (1947), 107--111.
+
+\bibitem{Bloom561}
+T.~F. Bloom,
+\emph{Erd\H{o}s Problems}, Problem~\#561,
+\url{https://www.erdosproblems.com/561}.
+\end{thebibliography}
+
+\end{document}
